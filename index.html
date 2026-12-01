@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <!-- iPhone/iPad: "Chia sẻ ▸ Thêm vào MH chính" → chạy toàn màn hình như ứng dụng (Safari iPhone không có nút toàn màn hình). -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <!-- black-translucent: trang tràn lên cả vùng thanh trạng thái (không còn dải màu trống phía trên khi mở từ MH chính) -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GoPet Evolution">
+  <meta name="theme-color" content="#0b1d4d">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>GoPet Evolution</title>
+  <!-- Biểu tượng: tab trình duyệt, iPhone "Thêm vào MH chính" (apple-touch-icon), Android (manifest) -->
+  <link rel="icon" type="image/png" sizes="32x32" href="TemplateData/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="TemplateData/apple-touch-icon.png">
+  <link rel="manifest" href="TemplateData/manifest.webmanifest">
+  <link rel="preload" as="image" href="TemplateData/bg.jpg">
+  <link rel="stylesheet" href="TemplateData/style.css">
+</head>
+<body>
+  <canvas id="gp-canvas" tabindex="-1"></canvas>
+  <div id="gp-loading">
+    <div id="gp-panel">
+      <div id="gp-bar"><div id="gp-bar-fill"></div><span id="gp-pct">0%</span></div>
+      <div id="gp-status">Đang tải trò chơi…</div>
+      <div id="gp-tip">⬇ Lần đầu tải khá lâu (khoảng 150 MB), lần sau sẽ nhanh hơn.<br>
+        📶 Nên dùng Wi-Fi.<br>
+        📱 iPhone: Chia sẻ ▸ Thêm vào MH chính để chơi toàn màn hình.</div>
+      <div id="gp-error"></div>
+    </div>
+  </div>
+  <script>window.GOPET_PARTS={"Build/1.1.2_b2.data.unityweb":{"size":186605565,"parts":["Build/1.1.2_b2.data.unityweb.part00","Build/1.1.2_b2.data.unityweb.part01"],"etag":"\"869e097196715811247f4292005e2d3a\"","lastModified":"Tue, 01 Dec 2026 14:22:55 GMT"}};</script><script src="gopet-split.js"></script>
+<script>
+    (function () {
+      var canvas = document.getElementById("gp-canvas");
+      var loading = document.getElementById("gp-loading");
+      var fill = document.getElementById("gp-bar-fill");
+      var pct = document.getElementById("gp-pct");
+      var status = document.getElementById("gp-status");
+      var errorBox = document.getElementById("gp-error");
+
+      function showError(msg) {
+        status.style.display = "none";
+        errorBox.style.display = "block";
+        errorBox.textContent = msg;
+        var b = document.createElement("button");
+        b.textContent = "Tải lại";
+        b.onclick = function () { location.reload(); };
+        errorBox.appendChild(document.createElement("br"));
+        errorBox.appendChild(b);
+      }
+
+      // iPad đời mới tự nhận là Mac → nhận diện thêm qua màn hình cảm ứng.
+      var ua = navigator.userAgent;
+      var mobile = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/1.1.2_b2.data.unityweb",
+        frameworkUrl: buildUrl + "/1.1.2_b2.framework.js.unityweb",
+        codeUrl: buildUrl + "/1.1.2_b2.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "GoPet",
+        productName: "GoPet Evolution",
+        productVersion: "1.1.2",
+        // iPhone màn hình 3x → render 3x tốn RAM/GPU gấp ~2 lần so với 2x; giới hạn 2x (Safari iPhone dễ bị đóng tab khi hết RAM).
+        devicePixelRatio: mobile ? Math.min(window.devicePixelRatio || 1, 2) : undefined,
+        showBanner: function (msg, type) { if (type === "error") showError(msg); else console.warn(msg); },
+      };
+
+      // Khi chuyển app rồi quay lại, iOS có thể làm mất WebGL context → tải lại trang.
+      canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); showError("Mất kết nối đồ hoạ. Hãy tải lại trang."); loading.style.display = "flex"; }, false);
+
+      var script = document.createElement("script");
+      script.src = buildUrl + "/1.1.2_b2.loader.js";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (p) {
+          fill.style.width = Math.round(100 * p) + "%";
+          pct.textContent = Math.round(100 * p) + "%";
+          status.textContent = p < 0.9 ? "Đang tải trò chơi…" : "Đang khởi động…";
+        }).then(function () {
+          loading.style.display = "none";
+        }).catch(function (message) {
+          showError("Không chạy được trò chơi trên trình duyệt này: " + message +
+            (mobile ? " (máy có thể thiếu RAM – đóng bớt tab/ứng dụng khác rồi thử lại)" : ""));
+        });
+      };
+      script.onerror = function () { showError("Không tải được trò chơi. Kiểm tra mạng rồi thử lại."); };
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>
